@@ -1,132 +1,202 @@
-# forNow — MERN Rental Marketplace
+# forNow — DAIICT Campus Rental Marketplace
 
 **Live URL:** https://REPLACE-WITH-YOUR-APP.onrender.com  ← _replace after deploying (see [Deploy](#deploy))_
 
-forNow connects **Renters** who need a product for a short time with **Owners** who rent it out.
-It is built with MongoDB, Express, React (Vite) and Node.js.
+**forNow** is a campus-exclusive peer-to-peer rental marketplace for **DAIICT** (`@dau.ac.in` accounts only — no outsiders). It connects **Renters** who need gear for a short period with **Owners** on campus who rent out their items by the day. Built with MongoDB, Express, React (Vite), Tailwind CSS, and Node.js.
 
 | Document | What it covers |
 |---|---|
 | [UBIQUITOUS_LANGUAGE.md](UBIQUITOUS_LANGUAGE.md) | Domain terms, where each is named in code, flagged ambiguities |
-| [DESIGN.md](DESIGN.md) | 5 rules, 3 design decisions, the payment boundary, AI use |
-| [TESTING.md](TESTING.md) | Which rule is tested where, and the gaps |
+| [DESIGN.md](DESIGN.md) | 5 core business rules, 3 design decisions, the payment boundary |
+| [TESTING.md](TESTING.md) | Which rule is tested where, test coverage, and known gaps |
 
-## Sign-in: Google only, campus accounts only
+---
 
-There's no email/password form. Signing in means **Sign in with Google**, and the server rejects
-any account whose email isn't on the `dau.ac.in` domain (configurable via `ALLOWED_EMAIL_DOMAIN`,
-see `server/.env.example`) — a first-time sign-in creates the account automatically. You'll need
-your own Google OAuth client ID to run this locally:
-
-1. Go to the [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → create (or pick) a project → **Create Credentials → OAuth client ID** → Application type **Web application**.
-2. Under **Authorized JavaScript origins**, add `http://localhost:5173` (and your Render URL once deployed).
-3. Copy the generated Client ID (looks like `xxxxx.apps.googleusercontent.com`) — no client *secret* is needed for this flow.
-
-## Run it locally (5 commands)
-
-Needs Node.js 18.18+ and a MongoDB connection string (local MongoDB or a free [Atlas](https://www.mongodb.com/atlas) cluster).
-
-```bash
-git clone <your-repo-url> fornow && cd fornow
-npm run install:all
-cp server/.env.example server/.env      # then set MONGO_URI and GOOGLE_CLIENT_ID in server/.env (Windows: copy)
-cp client/.env.example client/.env      # then set VITE_GOOGLE_CLIENT_ID to the same Client ID (Windows: copy)
-npm run seed                            # demo listings (not real logins — see note below)
-npm run dev                             # API :5001 + React :5173
-```
-
-Open http://localhost:5173 and **Sign in with Google** using your own `@dau.ac.in` account — that's
-the only way in, including the first time (there's no separate sign-up step). `npm run seed` only
-creates a couple of *listing owners* so Browse/Home have content to show; those seeded accounts
-have no real Google login, so you can't sign in as them.
-
-Other commands: `npm test` (23 tests), `node scripts/check-citations.mjs` (checks that every `file:line` in the docs still exists).
-
-## Deploy
-
-1. Create a free MongoDB Atlas cluster. Under Network Access, allow `0.0.0.0/0`, then copy the connection string.
-2. Push this repo to GitHub. On [Render](https://render.com), choose **New → Blueprint** and select the repo. It reads `render.yaml`.
-3. In Render, set `MONGO_URI` (the Atlas string), `CLIENT_URL` (your Render URL), and `GOOGLE_CLIENT_ID`. `JWT_SECRET` is generated for you. Also add your Render URL as an authorized JavaScript origin on the OAuth client (step 2 above), and set `VITE_GOOGLE_CLIENT_ID` as a build-time env var on the client build (same value as `GOOGLE_CLIENT_ID`).
-4. After the first deploy, open the Render shell and run `npm run seed --prefix server` if you want demo listings.
-5. Put the URL at the top of this README.
-
-Note: on Render's free plan, uploaded images are deleted when the service restarts.
-
-## Submit
-
-```bash
-git add -A && git commit -m "Final submission"
-git tag project-final && git push origin main --tags
-```
-
-## Features
+## 1. Features
 
 | Area | What's included |
 |---|---|
-| Users | Register and log in (JWT + bcrypt), edit your profile and photo, change your password, public profile pages. Every user can be a renter and an owner. |
-| Product listings | Create, edit, make inactive or delete listings with up to 6 images (JPG/PNG/WEBP, 5 MB each), category, condition, price per day, security deposit, city and area, min/max rental days and an optional availability window. Listing status can be active, inactive or unavailable. |
-| Search & discovery | Keyword search, category, city, price range, and an "available between" date filter. Sort by newest, price or rating, with pagination. |
-| Availability check | Live check when you pick dates. It covers past dates, min/max days, the owner's availability window and **overlapping bookings**, and returns a price quote calculated on the server. |
-| Rental workflow | `pending → approved → confirmed → active → completed`, plus `rejected`, `cancelled` and a computed **overdue** state. Status changes are atomic, so a double click can never apply an action twice. When the owner approves a request, other pending requests for overlapping dates are declined automatically. |
-| Payments | Demo checkout (UPI, card, net banking, wallet) with transaction records. A cancelled confirmed booking gets a full refund. On return, the deposit is refunded minus any damage deduction. |
-| Return tracking | The owner records the return: condition, damage report, deposit deduction and late days. |
-| Trust | Ratings (1–5) and reviews. Only the renter of a completed rental can review, once per booking. The product's average rating updates automatically. |
-| Notifications | In-app notifications for every status change, with an unread badge in the navbar. |
-| Security | Helmet, CORS, rate-limited auth routes, Zod validation on every input, regex-escaped search, role and ownership checks on every action. Contact details are shared only after a booking is confirmed. Passwords are never returned by the API. |
+| **Campus-only authentication** | Google Sign-In (`@dau.ac.in` accounts only — first sign-in creates the account automatically; no passwords or outsider access). Protected routes enforce campus-domain JWT tokens across both client and API. |
+| **User profiles** | Edit name, phone, bio, and profile photo; view public profiles and active campus listings. |
+| **Product listings** | Create, edit, toggle status (`active`, `inactive`, `unavailable`), or delete listings with up to 6 images (JPG/PNG/WEBP, 5 MB each), category, condition, daily price, security deposit, min/max rental days, and optional availability window. Pickup location is always **DAIICT** with an optional campus pickup spot (e.g. `HOR-Men`, `CEP`, `SAC`, `Library`). |
+| **Search, discovery & map** | Keyword search, category, campus pickup spot (`area`), price range, and date-availability filter; sort by newest, price, or rating with pagination; interactive Leaflet campus map preview via OpenStreetMap Nominatim. |
+| **Server-side availability & quotes** | Live date check validating past dates, min/max duration, owner availability window, and overlapping bookings, returning a server-calculated price quote (`days × pricePerDay + 5% serviceFee + securityDeposit`). |
+| **Atomic rental workflow** | State machine: `pending → approved → confirmed → active → completed`, plus `rejected`, `cancelled`, and computed `overdue`. Status transitions are atomic; approving a booking automatically declines overlapping pending requests. |
+| **Payments & refunds** | Demo checkout (UPI, card, net banking, wallet) with unique `Idempotency-Key` protection against double charges. Cancelling a paid booking before handover issues a full refund; returning an item refunds the security deposit minus any damage deduction. |
+| **Return tracking** | Owner records return condition (`good`, `minor_damage`, `major_damage`), damage notes, deposit deduction, and late days. |
+| **Ratings & reviews** | One review (1–5 stars + comment) per completed rental by the renter; product `ratingAvg` and `ratingCount` update automatically. |
+| **Notifications** | In-app notifications for every booking status change with an unread counter badge in the navbar. |
+| **Security** | Helmet (with Google GSI CSP), CORS, rate-limited auth endpoint, Zod input validation, regex-escaped search queries, role and ownership checks on every action, and contact details revealed only after booking confirmation. |
 
-## Project structure
+---
 
+## 2. Installation & Execution
+
+### Prerequisites
+- **Node.js** `18.18+` and **npm**
+- **MongoDB** (local MongoDB instance or a [MongoDB Atlas](https://www.mongodb.com/atlas) cluster)
+- **Google OAuth Client ID** (Web application):
+  1. Open [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials).
+  2. Create (or select) a project → **Create Credentials → OAuth client ID** → **Web application**.
+  3. Add `http://localhost:5173` (and your production URL after deploying) under **Authorized JavaScript origins**.
+  4. Copy the Client ID (`xxxxx.apps.googleusercontent.com`) — no client secret is needed.
+
+### Local Setup
+
+```bash
+git clone https://github.com/kkhushie/fornow.git
+cd fornow
+
+# 1. Install root, server, and client dependencies
+npm run install:all
+
+# 2. Configure environment variables (Windows: use `copy` instead of `cp`)
+cp server/.env.example server/.env
+cp client/.env.example client/.env
 ```
+
+Edit `server/.env` (set `MONGO_URI` and `GOOGLE_CLIENT_ID`) and `client/.env` (set `VITE_GOOGLE_CLIENT_ID` to the same Google OAuth Client ID, keeping `VITE_API_URL` empty in development).
+
+### Seed & Run
+
+```bash
+# Seed demo DAIICT listings (optional — clears existing data)
+npm run seed
+
+# Start both API (:5001) and React dev server (:5173)
+npm run dev
+```
+
+Open **http://localhost:5173** and **Sign in with Google** using an `@dau.ac.in` account.
+
+> **Note on seeded accounts:** `npm run seed` creates placeholder owners (`seed-owner@dau.ac.in`, `seed-renter@dau.ac.in`) solely so Home/Browse have sample campus listings. They have no real Google login, so sign in with your own `@dau.ac.in` account.
+
+### Available Scripts
+
+| Command | Description |
+|---|---|
+| `npm run install:all` | Install dependencies for root, `server/`, and `client/` |
+| `npm run dev` | Run Express API (`:5001`) and Vite React client (`:5173`) concurrently |
+| `npm run seed` | Seed MongoDB with sample DAIICT listings |
+| `npm test` | Run server unit & end-to-end API tests (23 tests via `mongodb-memory-server`) |
+| `npm run lint --prefix client` | Run ESLint on `client/` |
+| `npm run build` | Build production client bundle into `client/dist/` |
+| `npm start` | Start production Express API (serves `client/dist/` when `NODE_ENV=production`) |
+| `node scripts/check-citations.mjs` | Verify all `file:line` references in root markdown docs |
+
+### Deploy (Render)
+
+1. Create a MongoDB Atlas cluster, allow `0.0.0.0/0` under Network Access, and copy the connection string.
+2. Connect the repository on [Render](https://render.com) via **New → Blueprint** (`render.yaml`).
+3. Set `MONGO_URI`, `CLIENT_URL` (your Render URL), and `GOOGLE_CLIENT_ID` in Render, and set `VITE_GOOGLE_CLIENT_ID` for the client build. Add the Render URL to your Google OAuth **Authorized JavaScript origins**.
+4. Optionally run `npm run seed --prefix server` in the Render shell for demo listings. _(Note: uploaded files on Render's free plan are ephemeral across restarts.)_
+
+---
+
+## 3. Project Structure
+
+```text
 fornow/
-├── server/src/
-│   ├── domain/bookingRules.js   pure booking rules (no Express/Mongoose)
-│   ├── models/                  User, Product, Booking, Payment, Review, Notification
-│   ├── controllers/             auth, products, bookings, reviews, payments, notifications
-│   ├── utils/                   pricing, dates, availability, payments (gateway boundary), notify
-│   ├── validators/schemas.js    Zod input validation
-│   ├── middleware/              JWT auth, validation, uploads, errors
-│   ├── routes/index.js          every REST route
-│   └── app.js, server.js, seed.js
-├── server/tests/                rules.test.js (unit) + api.test.js (end-to-end)
-├── client/src/                  React pages, components, API client
-├── scripts/check-citations.mjs
-└── render.yaml                  deploy config
+├── client/
+│   ├── index.html                    # Loads Google Identity Services script
+│   ├── vite.config.js                # Vite config + dev proxy (/api, /uploads -> :5001)
+│   ├── .env.example                  # Client environment template
+│   └── src/
+│       ├── api/client.js             # Axios instance, JWT interceptor, image URL helper
+│       ├── components/               # Layout, HeroArt, LocationMap, ProductCard, UI primitives
+│       ├── config/brand.js           # Brand & campus constants (DAIICT, dau.ac.in)
+│       ├── context/AuthContext.jsx   # Auth state & Google sign-in handler
+│       ├── pages/                    # Home, Auth, Browse, ProductDetail, ListingForm,
+│       │                             # Dashboard, BookingDetail, Notifications, Profile, PublicProfile
+│       └── utils/format.js           # Categories (Lucide icons), INR/date formatting, status labels
+├── server/
+│   ├── .env.example                  # Server environment template
+│   ├── tests/
+│   │   ├── rules.test.js             # Unit tests for pure booking/pricing domain rules
+│   │   └── api.test.js               # End-to-end API integration tests
+│   └── src/
+│       ├── config/                   # db.js (MongoDB connection), env.js (validated env config)
+│       ├── controllers/              # auth, products, bookings, payments, reviews, notifications
+│       ├── domain/bookingRules.js    # Pure state-machine & settlement rules
+│       ├── middleware/               # auth (JWT + campus check), validate, objectId, upload, error
+│       ├── models/                   # User, Product, Booking, Payment, Review, Notification
+│       ├── routes/index.js           # All REST API routes under /api
+│       ├── utils/                    # googleAuth, availability, pricing, dates, payments, notify, ApiError
+│       ├── validators/schemas.js     # Zod request validation schemas
+│       ├── app.js                    # Express app setup, Helmet CSP, CORS, static/SPA serving
+│       ├── server.js                 # Server bootstrap & graceful shutdown
+│       └── seed.js                   # DAIICT sample data seeder
+├── scripts/check-citations.mjs       # Validates file:line citations across root docs
+├── render.yaml                       # Render Blueprint deployment config
+└── package.json                      # Monorepo orchestration scripts
 ```
 
-## API reference
+---
 
-All routes start with `/api`. 🔒 = needs `Authorization: Bearer <token>`.
+## 4. API Endpoints
+
+All endpoints are prefixed with `/api`. 🔒 = requires `Authorization: Bearer <token>` from a verified `@dau.ac.in` account.
 
 | Method | Route | Description |
 |---|---|---|
-| POST | `/auth/register` | Create account → `{ token, user }` |
-| POST | `/auth/login` | Log in → `{ token, user }` |
-| GET 🔒 | `/auth/me` | Current user |
-| PUT 🔒 | `/auth/me` | Update profile (multipart, optional `avatar`) |
-| PUT 🔒 | `/auth/password` | Change password |
-| GET | `/users/:id` | Public profile + active listings |
-| GET | `/products` | Search: `q, category, city, minPrice, maxPrice, startDate, endDate, sort, page, limit` |
-| GET 🔒 | `/products/mine` | My listings |
-| GET | `/products/:id` | Listing + reviews |
-| GET | `/products/:id/availability?startDate&endDate` | Availability check + price quote |
-| GET | `/products/:id/booked-dates` | Reserved date ranges |
-| POST 🔒 | `/products` | Create listing (multipart, `images[]`) |
-| PUT 🔒 | `/products/:id` | Edit listing (multipart, `keepImages` JSON array + new `images[]`) |
-| PATCH 🔒 | `/products/:id/status` | `{ status: active \| inactive \| unavailable }` |
-| DELETE 🔒 | `/products/:id` | Delete listing (blocked while rentals are ongoing) |
-| POST 🔒 | `/bookings` | Rental request `{ productId, startDate, endDate, message }` |
-| GET 🔒 | `/bookings?as=renter\|owner&status=` | My rentals (as renter) / rentals of my products (as owner) |
-| GET 🔒 | `/bookings/:id` | Booking + payments |
-| PATCH 🔒 | `/bookings/:id/approve` · `/reject` | Owner decision `{ note }` |
-| PATCH 🔒 | `/bookings/:id/cancel` | Renter or owner `{ reason }` (refunds paid bookings) |
-| POST 🔒 | `/bookings/:id/pay` | Renter pays `{ method }` → confirmed |
-| PATCH 🔒 | `/bookings/:id/handover` | Owner → active |
-| PATCH 🔒 | `/bookings/:id/return` | Owner `{ condition, damageNotes, depositDeduction }` → completed |
-| GET 🔒 | `/payments` | My payments and refunds |
-| POST 🔒 | `/reviews` | `{ bookingId, rating, comment }` |
-| GET | `/reviews/product/:id` | Product reviews |
-| GET 🔒 | `/notifications` · `/notifications/unread-count` | Notifications |
-| PATCH 🔒 | `/notifications/:id/read` · `/notifications/read-all` | Mark as read |
+| `GET` | `/health` | Health check (`{ success: true, status: "ok" }`) |
+| `POST` | `/auth/google` | Verify Google ID token (`{ credential }`), enforce campus domain, return `{ token, user }` |
+| `POST` | `/auth/dev-login` | Test-only login bypass (mounted **only** when `NODE_ENV=test`) |
+| `GET` 🔒 | `/auth/me` | Get authenticated user profile |
+| `PUT` 🔒 | `/auth/me` | Update profile (`name`, `phone`, `bio`, optional `avatar` multipart upload) |
+| `GET` 🔒 | `/users/:id` | Public profile and active listings of a campus user |
+| `GET` 🔒 | `/products` | Search & filter listings (`q, category, area, city, minPrice, maxPrice, startDate, endDate, sort, page, limit`) |
+| `GET` 🔒 | `/products/mine` | Listings owned by the current user |
+| `GET` 🔒 | `/products/:id` | Single listing details and reviews |
+| `GET` 🔒 | `/products/:id/availability?startDate&endDate` | Date availability check and server-side price quote |
+| `GET` 🔒 | `/products/:id/booked-dates` | Upcoming reserved date ranges for a listing |
+| `POST` 🔒 | `/products` | Create listing (`multipart/form-data`, up to 6 `images[]`) |
+| `PUT` 🔒 | `/products/:id` | Update owned listing (`multipart/form-data`, `keepImages` JSON array + `images[]`) |
+| `PATCH` 🔒 | `/products/:id/status` | Change listing status (`{ status: "active" \| "inactive" \| "unavailable" }`) |
+| `DELETE` 🔒 | `/products/:id` | Delete owned listing (blocked if ongoing rentals exist) |
+| `POST` 🔒 | `/bookings` | Create rental request (`{ productId, startDate, endDate, message }`) |
+| `GET` 🔒 | `/bookings?as=renter\|owner&status=` | List bookings as renter or owner, optionally filtered by status |
+| `GET` 🔒 | `/bookings/:id` | Booking details, role, and associated payments |
+| `PATCH` 🔒 | `/bookings/:id/approve` | Owner approves pending request (`{ note }`) and auto-rejects overlaps |
+| `PATCH` 🔒 | `/bookings/:id/reject` | Owner rejects pending request (`{ note }`) |
+| `PATCH` 🔒 | `/bookings/:id/cancel` | Renter or owner cancels booking (`{ reason }`; refunds if already paid) |
+| `POST` 🔒 | `/bookings/:id/pay` | Renter pays for approved booking (`{ method }`) → `confirmed` |
+| `PATCH` 🔒 | `/bookings/:id/handover` | Owner marks handover → `active` |
+| `PATCH` 🔒 | `/bookings/:id/return` | Owner records return (`{ condition, damageNotes, depositDeduction }`) → `completed` |
+| `GET` 🔒 | `/payments` | Payment and refund history for current user |
+| `POST` 🔒 | `/reviews` | Submit rating/review for completed booking (`{ bookingId, rating, comment }`) |
+| `GET` 🔒 | `/reviews/product/:id` | Reviews for a product |
+| `GET` 🔒 | `/notifications` | Current user's notifications |
+| `GET` 🔒 | `/notifications/unread-count` | Unread notification count |
+| `PATCH` 🔒 | `/notifications/:id/read` | Mark a notification as read |
+| `PATCH` 🔒 | `/notifications/read-all` | Mark all notifications as read |
 
-Errors always look like `{ success: false, message, details? }` with the right HTTP status (400, 401, 403, 404, 409).
+Error responses follow `{ success: false, message, details? }` with standard HTTP status codes (`400`, `401`, `403`, `404`, `409`).
 
+---
+
+## 5. Environment-Variable Requirements
+
+### Server (`server/.env` — see `server/.env.example`)
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `NODE_ENV` | No | `development` | Runtime mode (`development`, `production`, or `test`) |
+| `PORT` | No | `5001` | Port the Express server listens on |
+| `MONGO_URI` | Yes (prod) | `mongodb://127.0.0.1:27017/fornow` | MongoDB connection string |
+| `JWT_SECRET` | **Yes (prod)** | `dev-only-insecure-secret-change-me` | Secret key used to sign/verify JWT session tokens |
+| `JWT_EXPIRES_IN` | No | `7d` | JWT expiration duration |
+| `GOOGLE_CLIENT_ID` | **Yes** | `dev-placeholder.apps.googleusercontent.com` (dev only) | Google OAuth Web Client ID used to verify Google ID tokens |
+| `ALLOWED_EMAIL_DOMAIN` | No | `dau.ac.in` | Email domain permitted to sign in and access the platform |
+| `CAMPUS_LOCATION` | No | `DAIICT` | Fixed campus location stored on users and listings |
+| `CLIENT_URL` | No | `http://localhost:5173` | Allowed CORS origin(s), comma-separated |
+| `SERVICE_FEE_RATE` | No | `0.05` | Platform service fee fraction applied to rental price (`0.05` = 5%) |
+| `APP_TIMEZONE` | No | `Asia/Kolkata` | IANA time zone used to determine "today" for rental dates |
+| `UPLOAD_DIR` | No | `server/uploads` | Optional directory override for uploaded images |
+
+### Client (`client/.env` — see `client/.env.example`)
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `VITE_API_URL` | No | `/api` | API base URL. Leave empty in local development so Vite proxies `/api` to `http://localhost:5001`; set to full URL including `/api` (e.g. `https://api.example.com/api`) when hosted separately. |
+| `VITE_GOOGLE_CLIENT_ID` | **Yes** | — | Google OAuth Web Client ID for the Sign in with Google button (must match `GOOGLE_CLIENT_ID`). |

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const docs = ['README.md', 'UBIQUITOUS_LANGUAGE.md', 'DESIGN.md', 'TESTING.md'];
+const docs = ['README.md', 'TESTING.md'];
 const show = process.argv.includes('--show');
 const re = /((?:server|client)\/[\w./-]+\.(?:js|jsx|mjs)):(\d+)/g;
 let count = 0;

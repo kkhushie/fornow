@@ -2,13 +2,7 @@
 
 **Live URL:** https://REPLACE-WITH-YOUR-APP.onrender.com  ← _replace after deploying (see [Deploy](#deploy))_
 
-**forNow** is a campus-exclusive peer-to-peer rental marketplace for **DAIICT** (`@dau.ac.in` accounts only — no outsiders). It connects **Renters** who need gear for a short period with **Owners** on campus who rent out their items by the day. Built with MongoDB, Express, React (Vite), Tailwind CSS, and Node.js.
-
-| Document | What it covers |
-|---|---|
-| [UBIQUITOUS_LANGUAGE.md](UBIQUITOUS_LANGUAGE.md) | Domain terms, where each is named in code, flagged ambiguities |
-| [DESIGN.md](DESIGN.md) | 5 core business rules, 3 design decisions, the payment boundary |
-| [TESTING.md](TESTING.md) | Which rule is tested where, test coverage, and known gaps |
+**forNow** is a campus-exclusive peer-to-peer rental marketplace for **DAIICT** (`@dau.ac.in` accounts only — no outsiders). It connects **Renters** who need gear for a short period with **Owners** on campus who rent out their items by the day. Built with MongoDB, Express, React (Vite), Tailwind CSS, and Node.js. See [TESTING.md](TESTING.md) for test coverage and known gaps.
 
 ---
 

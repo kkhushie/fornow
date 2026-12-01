@@ -1,0 +1,188 @@
+@import 'tailwindcss';
+
+/* ===== Design tokens — the forNow premium theme =====
+   Warm, editorial, high-contrast: espresso + gold on cream.
+   Tailwind v4 turns every --color-* below into real utilities
+   (bg-cream, text-ink, border-gold-dark, etc.) automatically. */
+@theme {
+  --font-display: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --color-cream: #fbf3e3;
+  --color-cream-dim: #f5ead2;
+  --color-surface: #ffffff;
+  --color-ink: #211609;
+  --color-ink-soft: #6f6253;
+  --color-line: #ecdfc4;
+
+  --color-espresso: #241a10;
+  --color-espresso-light: #3a2a17;
+
+  --color-gold: #f3a93b;
+  --color-gold-dark: #d98f22;
+  --color-gold-light: #fbd58b;
+  --color-gold-soft: #fdf1da;
+
+  --color-danger: #c1432d;
+  --color-danger-soft: #fbe9e5;
+  --color-success: #1e7a4c;
+  --color-success-soft: #e3f3e9;
+  --color-info: #2a5fa8;
+  --color-info-soft: #e7eefb;
+
+  --shadow-soft: 0 1px 2px rgba(33, 22, 9, 0.05), 0 10px 30px rgba(33, 22, 9, 0.07);
+  --shadow-lift: 0 20px 45px rgba(33, 22, 9, 0.16);
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-cream text-ink antialiased;
+    font-family: var(--font-sans);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold-dark);
+    outline-offset: 2px;
+  }
+
+  /* Every native form field gets the same premium look for free, so pages
+     never have to remember to style an <input> by hand. */
+  input,
+  select,
+  textarea {
+    @apply w-full rounded-xl border-[1.5px] border-line bg-surface px-3.5 py-2.5 text-[0.95rem] text-ink transition placeholder:text-ink-soft/70 focus:border-gold-dark focus:outline-none focus:ring-[3px] focus:ring-gold/20;
+  }
+  input[type='radio'],
+  input[type='checkbox'] {
+    @apply w-auto;
+  }
+  input[type='file'] {
+    @apply border-none p-0;
+  }
+  textarea {
+    @apply resize-y;
+  }
+}
+
+@layer components {
+  /* Buttons — .btn is the shape/base; always pair it with exactly one
+     variant (btn-primary, btn-gold, ...) and optionally .btn-sm. */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition active:translate-y-px disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-espresso text-cream shadow-soft hover:bg-ink;
+  }
+  .btn-gold {
+    @apply bg-gold text-espresso shadow-soft hover:bg-gold-dark;
+  }
+  .btn-outline {
+    @apply border-[1.5px] border-line bg-surface text-ink hover:border-espresso;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-ink hover:bg-ink/5;
+  }
+  .btn-danger {
+    @apply bg-danger text-white hover:bg-danger/90;
+  }
+  .btn-danger-ghost {
+    @apply bg-transparent text-danger hover:bg-danger-soft;
+  }
+  .btn-sm {
+    @apply px-3.5 py-1.5 text-[0.82rem];
+  }
+  .btn-block {
+    @apply flex w-full;
+  }
+
+  /* Surfaces */
+  .card {
+    @apply rounded-2xl border border-line bg-surface p-5 shadow-soft;
+  }
+  .chip {
+    @apply inline-flex items-center rounded-full bg-gold-soft px-3 py-1 text-xs font-semibold text-gold-dark;
+  }
+  .chip-soft {
+    @apply inline-flex items-center rounded-full bg-cream-dim px-3 py-1 text-xs font-semibold text-ink-soft;
+  }
+  /* .badge is the shape; pair it with exactly one tone class below. */
+  .badge {
+    @apply inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold capitalize;
+  }
+  .badge-amber {
+    @apply bg-[#fdf0cd] text-[#8a5d00];
+  }
+  .badge-blue {
+    @apply bg-info-soft text-info;
+  }
+  .badge-green {
+    @apply bg-success-soft text-success;
+  }
+  .badge-teal {
+    @apply bg-gold-soft text-gold-dark;
+  }
+  .badge-red {
+    @apply bg-danger-soft text-danger;
+  }
+  .badge-dark {
+    @apply bg-espresso text-cream;
+  }
+  .badge-grey {
+    @apply bg-[#eeebe4] text-[#6b6f6c];
+  }
+
+  /* Form elements — the field itself (<input>/<select>/<textarea>) is
+     already styled globally in @layer base; these are just the label/hint/error text. */
+  .field-label {
+    @apply mb-1.5 block text-sm font-semibold text-ink;
+  }
+  .field-error {
+    @apply mt-1 block text-sm font-medium text-danger;
+  }
+  .field-hint {
+    @apply mt-1 block text-sm text-ink-soft;
+  }
+
+  /* Misc */
+  .link {
+    @apply font-semibold text-gold-dark hover:underline;
+  }
+  .pre-line {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .skeleton {
+    @apply animate-pulse rounded-xl bg-cream-dim;
+  }
+}
+
+/* Scrollbar: subtle, matches the cream theme */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* react-hot-toast + leaflet containers inherit rounded corners */
+.leaflet-container {
+  border-radius: 1rem;
+  font-family: var(--font-sans);
+}
